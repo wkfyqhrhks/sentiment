@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>댓글 판독 연구소 - 교육용 감성분석 체험 Lab</title>
+    <style>
+        /* ==========================================================================
+           [디자인 시스템 & 기본 스타일]
+           인터넷 연결 없이 작동하는 교육용 AI 감성분석(댓글 판독) 실험실
+           ========================================================================== */
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #263348;
+            --bg-input: #0b1120;
+            --brand-primary: #6366f1;
+            --brand-primary-hover: #4f46e5;
+            --pos-color: #10b981;
+            --pos-bg: rgba(16, 185, 129, 0.16);
+            --neg-color: #f43f5e;
+            --neg-bg: rgba(244, 63, 94, 0.16);
+            --neu-color: #f59e0b;
+            --neu-bg: rgba(245, 158, 11, 0.16);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', '맑은 고딕', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--brand-primary); }
+
+        /* 헤더 */
+        header {
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.2) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.15rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .header-container {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .brand-logo {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 1.1rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 3px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .badge-sub {
+            font-size: 0.78rem;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            font-weight: 700;
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        main {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 1.75rem 2rem 4rem;
+        }
+
+        @media (max-width: 640px) {
+            header, main { padding-left: 1rem; padding-right: 1rem; }
+        }
+
+        /* 버튼 스타일 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.6rem 1.05rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background-color: var(--brand-primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover { background-color: var(--brand-primary-hover); }
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .btn-secondary:hover { background-color: var(--bg-card-hover); }
+        .btn-sm { padding: 0.38rem 0.75rem; font-size: 0.8rem; }
+
+        /* 탭 내비게이션 */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1.75rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            font-weight: 700;
+            padding: 0.75rem 1.25rem;
+            cursor: pointer;
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            position: relative;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.03); }
+        .tab-btn.active { color: var(--text-primary); background: var(--bg-card); }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 0; right: 0; height: 3px;
+            background: var(--brand-primary);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 카드 & 그리드 */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 920px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .card-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* 입력창 */
+        textarea.comment-box, input.form-input, select.form-input {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        textarea.comment-box:focus, input.form-input:focus { border-color: var(--brand-primary); }
+        textarea.comment-box { resize: vertical; min-height: 110px; line-height: 1.5; }
+
+        /* 빠른 테스트 샘플 버튼칩 */
+        .sample-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 0.85rem 0 1.15rem;
+        }
+
+        .chip {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.38rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip:hover {
+            border-color: var(--brand-primary);
+            color: var(--text-primary);
+            background: rgba(99, 102, 241, 0.12);
+        }
+
+        /* 판정 결과 대시보드 */
+        .result-hero {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .result-hero.positive { border-color: var(--pos-color); background: linear-gradient(180deg, rgba(16,185,129,0.12) 0%, var(--bg-input) 100%); }
+        .result-hero.negative { border-color: var(--neg-color); background: linear-gradient(180deg, rgba(244,63,94,0.12) 0%, var(--bg-input) 100%); }
+        .result-hero.neutral { border-color: var(--neu-color); background: linear-gradient(180deg, rgba(245,158,11,0.12) 0%, var(--bg-input) 100%); }
+
+        .result-emoji { font-size: 3rem; margin-bottom: 0.35rem; }
+        .result-label { font-size: 1.55rem; font-weight: 900; margin-bottom: 0.25rem; }
+        .result-score-text { font-size: 0.9rem; color: var(--text-secondary); }
+
+        /* 감성 게이지 바 */
+        .meter-wrapper {
+            margin: 1.1rem 0 0.5rem;
+        }
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+        .meter-bar {
+            height: 14px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 50%, #10b981 100%);
+            position: relative;
+        }
+        .meter-pointer {
+            position: absolute;
+            top: -4px;
+            width: 22px;
+            height: 22px;
+            background: #ffffff;
+            border: 3px solid #0f172a;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+            transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            left: 50%;
+        }
+
+        /* 키워드 하이라이트 & 근거 토큰 */
+        .highlighted-sentence {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            font-size: 0.98rem;
+            line-height: 1.8;
+            margin-bottom: 1rem;
+            word-break: keep-all;
+        }
+
+        .tok-pos {
+            background: var(--pos-bg);
+            color: #34d399;
+            border-bottom: 2px solid var(--pos-color);
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .tok-neg {
+            background: var(--neg-bg);
+            color: #fb7185;
+            border-bottom: 2px solid var(--neg-color);
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .tok-mod {
+            background: rgba(56, 189, 248, 0.16);
+            color: #38bdf8;
+            border-bottom: 2px dashed #38bdf8;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .evidence-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+        }
+
+        .evidence-badge {
+            font-size: 0.8rem;
+            padding: 0.28rem 0.65rem;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        /* 사전(Lexicon) 관리 영역 */
+        .lexicon-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+        @media (max-width: 768px) { .lexicon-grid { grid-template-columns: 1fr; } }
+
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            max-height: 240px;
+            overflow-y: auto;
+            padding: 0.75rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+        }
+
+        .word-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .word-tag.pos { background: var(--pos-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+        .word-tag.neg { background: var(--neg-bg); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); }
+        .word-tag button {
+            background: none; border: none; color: inherit; cursor: pointer; font-weight: 900; opacity: 0.7;
+        }
+        .word-tag button:hover { opacity: 1; }
+
+        /* 일괄 분석 테이블 & 막대 */
+        .batch-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin: 1.25rem 0;
+        }
+        .stat-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: 1rem;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; text-align: left; }
+        th { background: #162032; color: var(--text-secondary); padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); }
+        td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); }
+
+        /* 교육용 팁 박스 */
+        .edu-box {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.25rem;
+            margin-top: 1.25rem;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+        }
+
+        #toast-container {
+            position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 0.6rem;
+        }
+        .toast {
+            background: #1e293b; color: #fff; border-left: 4px solid var(--pos-color);
+            border: 1px solid var(--border-color); border-left-width: 4px;
+            padding: 0.85rem 1.2rem; border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-size: 0.88rem; font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="brand">
+                <span class="brand-logo">AI TEXT LAB</span>
+                <span class="brand-title">댓글 판독 연구소</span>
+                <span class="badge-sub">감성분석(Sentiment Analysis) 체험 프로그램</span>
+            </div>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="resetLexicon()">🔄 감성 사전 초기화</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 탭 메뉴 -->
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('single', this)">🔍 1. 실시간 댓글 판독기</button>
+            <button class="tab-btn" onclick="switchTab('batch', this)">📊 2. 대량 댓글 일괄 분석 (CSV/목록)</button>
+            <button class="tab-btn" onclick="switchTab('lexicon', this)">🧠 3. 감성 사전(규칙) 직접 훈련하기</button>
+            <button class="tab-btn" onclick="switchTab('trap', this)">⚠️ 4. AI의 함정 챌린지 (반어법·신조어)</button>
+        </nav>
+
+        <!-- ======================================================================
+             [탭 1] 실시간 단일 댓글 판독기
+             ====================================================================== -->
+        <div id="tab-single" class="tab-panel active">
+            <div class="grid-2">
+                <!-- 왼쪽: 입력 영역 -->
+                <div class="card" style="margin-bottom:0;">
+                    <div class="card-header">
+                        <h2 class="card-title">✍️ 판독할 댓글을 입력해 보세요</h2>
+                    </div>
+                    <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.8rem;">
+                        영화 후기, 급식 평가, 유튜브 댓글 등 어떤 문장이든 입력하면 AI 판독기가 긍정/부정 감성을 점수화합니다.
+                    </p>
+
+                    <textarea id="singleCommentInput" class="comment-box" placeholder="예: 연출도 최고고 배우들 연기가 진짜 미쳤어요! 시간 가는 줄 모르고 봤습니다."></textarea>
+
+                    <div class="sample-chips">
+                        <span style="font-size:0.8rem; color:var(--text-muted); align-self:center;">빠른 예시:</span>
+                        <button class="chip" onclick="setSampleComment('연출도 최고고 배우들 연기가 진짜 감동적이에요! 꼭 추천합니다.')">😊 긍정 후기</button>
+                        <button class="chip" onclick="setSampleComment('스토리가 너무 지루하고 개연성이 최악이라 돈 아깝네요.')">😡 부정 후기</button>
+                        <button class="chip" onclick="setSampleComment('영상미는 예쁘지만 결말은 조금 아쉽고 평범했어요.')">😐 복합/중립 후기</button>
+                        <button class="chip" onclick="setSampleComment('전혀 재미없지 않고 생각보다 훨씬 꿀잼이었어요!')">🔄 부정어 결합</button>
+                    </div>
+
+                    <div style="display:flex; gap:0.6rem;">
+                        <button class="btn btn-primary" style="flex:1;" onclick="analyzeSingleComment()">
+                            🔎 댓글 감성 판독 실행
+                        </button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('singleCommentInput').value=''; analyzeSingleComment();">
+                            지우기
+                        </button>
+                    </div>
+
+                    <div class="edu-box">
+                        💡 <strong>작동 원리 살펴보기:</strong> 이 판독기는 문장 속 단어들을 <strong>감성 사전(Lexicon)</strong>과 대조해 점수를 합산하고, <em>'전혀', '안', '못', '진짜', '매우'</em> 같은 강조·부정 수식어를 반영해 최종 점수를 계산합니다.
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 판독 결과 시각화 -->
+                <div class="card" style="margin-bottom:0;">
+                    <div class="card-header">
+                        <h2 class="card-title">🤖 판독 결과 리포트</h2>
+                    </div>
+
+                    <div id="resultHero" class="result-hero neutral">
+                        <div id="resultEmoji" class="result-emoji">🤔</div>
+                        <div id="resultLabel" class="result-label">판독 대기 중</div>
+                        <div id="resultScoreText" class="result-score-text">댓글을 입력하고 판독 버튼을 눌러보세요.</div>
+
+                        <div class="meter-wrapper">
+                            <div class="meter-labels">
+                                <span style="color:var(--neg-color);">부정 (0점)</span>
+                                <span style="color:var(--neu-color);">중립 (50점)</span>
+                                <span style="color:var(--pos-color);">긍정 (100점)</span>
+                            </div>
+                            <div class="meter-bar">
+                                <div id="meterPointer" class="meter-pointer" style="left: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:0.5rem; font-size:0.86rem; font-weight:700; color:var(--text-secondary);">
+                        📌 문장 속 감정 키워드 분석 (하이라이트)
+                    </div>
+                    <div id="highlightedSentence" class="highlighted-sentence">
+                        분석된 문장의 긍정 단어는 <span class="tok-pos">초록색</span>, 부정 단어는 <span class="tok-neg">빨간색</span>, 수식어는 <span class="tok-mod">파란색</span>으로 표시됩니다.
+                    </div>
+
+                    <div style="margin-bottom:0.5rem; font-size:0.86rem; font-weight:700; color:var(--text-secondary);">
+                        🧮 점수 계산 근거 (탐지된 규칙)
+                    </div>
+                    <div id="evidenceList" class="evidence-list">
+                        <span style="font-size:0.84rem; color:var(--text-muted);">아직 탐지된 감정 단어가 없습니다.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================================
+             [탭 2] 대량 댓글 일괄 분석
+             ====================================================================== -->
+        <div id="tab-batch" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📊 여러 개의 댓글 한꺼번에 판독하기</h2>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <input type="file" id="batchCsvInput" accept=".csv,.txt" style="display:none;">
+                        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('batchCsvInput').click()">📂 CSV / TXT 파일 불러오기</button>
+                        <button class="btn btn-secondary btn-sm" onclick="loadBatchSample()">📝 급식/영화 리뷰 샘플 채우기</button>
+                        <button class="btn btn-secondary btn-sm" onclick="exportBatchCSV()">💾 판독 결과 CSV 저장</button>
+                    </div>
+                </div>
+
+                <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+                    한 줄에 댓글 하나씩 입력하거나 CSV 파일을 불러오면 전체 댓글의 긍정·부정 비율을 자동으로 집계합니다.
+                </p>
+
+                <textarea id="batchCommentInput" class="comment-box" style="min-height:140px;" placeholder="한 줄에 하나씩 댓글을 입력하세요..."></textarea>
+
+                <div style="margin-top:0.85rem;">
+                    <button class="btn btn-primary" onclick="runBatchAnalysis()">🚀 전체 댓글 일괄 판독 시작</button>
+                </div>
+
+                <!-- 일괄 분석 통계 요약 -->
+                <div class="batch-summary">
+                    <div class="stat-box">
+                        <div style="font-size:0.82rem; color:var(--text-secondary);">총 분석 댓글</div>
+                        <div id="batchTotalCount" style="font-size:1.65rem; font-weight:800; margin-top:0.2rem;">0건</div>
+                    </div>
+                    <div class="stat-box" style="border-color:rgba(16,185,129,0.4);">
+                        <div style="font-size:0.82rem; color:var(--pos-color);">😊 긍정 댓글</div>
+                        <div id="batchPosCount" style="font-size:1.65rem; font-weight:800; color:var(--pos-color); margin-top:0.2rem;">0건 (0%)</div>
+                    </div>
+                    <div class="stat-box" style="border-color:rgba(244,63,94,0.4);">
+                        <div style="font-size:0.82rem; color:var(--neg-color);">😡 부정 댓글</div>
+                        <div id="batchNegCount" style="font-size:1.65rem; font-weight:800; color:var(--neg-color); margin-top:0.2rem;">0건 (0%)</div>
+                    </div>
+                    <div class="stat-box" style="border-color:rgba(245,158,11,0.4);">
+                        <div style="font-size:0.82rem; color:var(--neu-color);">😐 중립 댓글</div>
+                        <div id="batchNeuCount" style="font-size:1.65rem; font-weight:800; color:var(--neu-color); margin-top:0.2rem;">0건 (0%)</div>
+                    </div>
+                </div>
+
+                <!-- 비율 스택 바 -->
+                <div style="height:18px; border-radius:999px; overflow:hidden; display:flex; background:var(--bg-input); margin-bottom:1rem;">
+                    <div id="barPosSegment" style="width:0%; background:var(--pos-color); transition:width 0.4s;"></div>
+                    <div id="barNeuSegment" style="width:0%; background:var(--neu-color); transition:width 0.4s;"></div>
+                    <div id="barNegSegment" style="width:0%; background:var(--neg-color); transition:width 0.4s;"></div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">번호</th>
+                                <th style="width:110px;">판정 결과</th>
+                                <th style="width:95px;">감성 점수</th>
+                                <th>댓글 내용</th>
+                                <th>핵심 근거 단어</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchTableBody">
+                            <tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-muted);">상단 버튼을 눌러 샘플을 채우거나 댓글을 입력한 뒤 판독을 실행하세요.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================================
+             [탭 3] 감성 사전 직접 훈련하기 (규칙 기반 학습 체험)
+             ====================================================================== -->
+        <div id="tab-lexicon" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">🧠 나만의 감성 사전(어휘 가중치) 추가 및 수정</h2>
+                </div>
+                <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:1.1rem;">
+                    판독기가 모르는 <strong>신조어(예: 꿀잼, 갓벽, 노잼, 킹받네)</strong>나 우리 반만의 유행어를 직접 사전에 추가해 보세요! 추가 즉시 판독 알고리즘에 반영됩니다.
+                </p>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-bottom:1.5rem; background:var(--bg-card-hover); padding:1rem; border-radius:var(--radius-md);">
+                    <div>
+                        <label style="font-size:0.8rem; color:var(--text-secondary); display:block; margin-bottom:0.35rem;">새로운 단어(어근)</label>
+                        <input type="text" id="newWordInput" class="form-input" placeholder="예: 갓벽, 띵작, 노잼">
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; color:var(--text-secondary); display:block; margin-bottom:0.35rem;">감정 극성</label>
+                        <select id="newWordPolarity" class="form-input">
+                            <option value="pos">😊 긍정 단어 (+)</option>
+                            <option value="neg">😡 부정 단어 (-)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; color:var(--text-secondary); display:block; margin-bottom:0.35rem;">가중치 강도 (1~3점)</label>
+                        <select id="newWordWeight" class="form-input">
+                            <option value="1">1점 (약한 감정)</option>
+                            <option value="2" selected>2점 (보통 감정)</option>
+                            <option value="3">3점 (강한 감정)</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; align-items:end;">
+                        <button class="btn btn-primary" style="width:100%;" onclick="addCustomWord()">➕ 사전에 단어 등록</button>
+                    </div>
+                </div>
+
+                <div class="lexicon-grid">
+                    <div>
+                        <h3 style="font-size:0.95rem; color:var(--pos-color); margin-bottom:0.6rem;">😊 긍정 단어 사전 (<span id="posDictCount">0</span>개)</h3>
+                        <div id="posWordBank" class="word-bank"></div>
+                    </div>
+                    <div>
+                        <h3 style="font-size:0.95rem; color:var(--neg-color); margin-bottom:0.6rem;">😡 부정 단어 사전 (<span id="negDictCount">0</span>개)</h3>
+                        <div id="negWordBank" class="word-bank"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================================
+             [탭 4] AI의 함정 챌린지 (교육적 토론 활동)
+             ====================================================================== -->
+        <div id="tab-trap" class="tab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">⚠️ AI 판독기가 틀리는 순간: 감성분석의 한계 탐구</h2>
+                </div>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:1.25rem;">
+                    단순 규칙/사전 기반 감성분석은 인간처럼 문맥을 완벽히 이해하지 못합니다. 아래 <strong>함정 문장 버튼</strong>을 눌러 판독기가 어떻게 오판하는지 직접 확인하고, 왜 문맥을 학습하는 <strong>딥러닝(LLM)</strong>이 필요한지 토론해 봅시다!
+                </p>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:1rem;">
+                    <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1.15rem;">
+                        <span style="font-size:0.78rem; color:#38bdf8; font-weight:700;">함정 1 · 반어법(Sarcasm)</span>
+                        <p style="font-weight:700; margin:0.5rem 0;">"와 진짜 대단하다~ 내 소중한 2시간을 이렇게 완벽하게 날려주다니 최고네요!"</p>
+                        <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:0.85rem;">실제 의미: <strong>강한 부정</strong> / 단어만 보면: '대단', '완벽', '최고' 때문에 긍정으로 오판!</p>
+                        <button class="btn btn-secondary btn-sm" onclick="testTrapSentence('와 진짜 대단하다~ 내 소중한 2시간을 이렇게 완벽하게 날려주다니 최고네요!')">판독기로 테스트해보기 ▶</button>
+                    </div>
+
+                    <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1.15rem;">
+                        <span style="font-size:0.78rem; color:#f59e0b; font-weight:700;">함정 2 · 도메인에 따른 반전</span>
+                        <p style="font-weight:700; margin:0.5rem 0;">"이 공포영화는 너무 무섭고 소름 돋아서 밤에 잠을 못 잤어요."</p>
+                        <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:0.85rem;">공포영화에서는 '무섭고 소름 돋는다'가 <strong>칭찬(긍정)</strong>이지만, 일반 사전은 부정으로 분류합니다.</p>
+                        <button class="btn btn-secondary btn-sm" onclick="testTrapSentence('이 공포영화는 너무 무섭고 소름 돋아서 밤에 잠을 못 잤어요.')">판독기로 테스트해보기 ▶</button>
+                    </div>
+
+                    <div style="background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1.15rem;">
+                        <span style="font-size:0.78rem; color:#a855f7; font-weight:700;">함정 3 · 새로운 신조어/은어</span>
+                        <p style="font-weight:700; margin:0.5rem 0;">"이 드라마 용두사미 엔딩 실화냐... 진짜 킹받네"</p>
+                        <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:0.85rem;">사전에 등록되지 않은 신조어나 비유적 표현('용두사미')은 점수가 0점으로 처리됩니다.</p>
+                        <button class="btn btn-secondary btn-sm" onclick="testTrapSentence('이 드라마 용두사미 엔딩 실화냐... 진짜 킹받네')">판독기로 테스트해보기 ▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script>
+        /* ==========================================================================
+           [1. 기본 한국어 감성 사전 (어근 기반 가중치)]
+           ========================================================================== */
+        const DEFAULT_POS_DICT = {
+            "최고": 3, "감동": 3, "완벽": 3, "꿀잼": 3, "명작": 3, "강추": 3, "훌륭": 3, "사랑": 3,
+            "좋아": 2, "좋았": 2, "좋은": 2, "재미": 2, "재밌": 2, "멋지": 2, "멋진": 2, "예쁘": 2,
+            "예쁜": 2, "행복": 2, "추천": 2, "만족": 2, "대박": 2, "기대": 2, "친절": 2, "맛있": 2,
+            "유익": 2, "감사": 2, "힐링": 2, "탄탄": 2, "몰입": 2, "대단": 2,
+            "괜찮": 1, "무난": 1, "흥미": 1, "깔끔": 1, "귀엽": 1, "웃기": 1
+        };
+
+        const DEFAULT_NEG_DICT = {
+            "최악": 3, "노잼": 3, "쓰레기": 3, "환불": 3, "혐오": 3, "끔찍": 3, "형편없": 3,
+            "지루": 2, "아깝": 2, "실망": 2, "짜증": 2, "불만": 2, "별로": 2, "억지": 2, "불편": 2,
+            "부족": 2, "엉망": 2, "후회": 2, "답답": 2, "허무": 2, "어색": 2, "무섭": 2, "소름": 2,
+            "아쉽": 1, "평범": 1, "뻔하": 1, "복잡": 1, "어렵": 1, "느리": 1, "피곤": 1
+        };
+
+        // 강조 수식어 (다음 감정 단어 점수 1.5배) & 부정 반전어 (다음 감정 단어 극성 반전)
+        const INTENSIFIERS = ["진짜", "정말", "너무", "매우", "완전", "엄청", "훨씬", "아주", "겁나", "개"];
+        const NEGATORS = ["안", "못", "전혀", "별로", "않고", "않아", "않은", "없고", "없이", "아닌"];
+
+        let posDict = { ...DEFAULT_POS_DICT };
+        let negDict = { ...DEFAULT_NEG_DICT };
+        let batchResults = [];
+
+        window.onload = function() {
+            renderLexiconBanks();
+            loadBatchSample();
+            setupBatchFileUpload();
+        };
+
+        /* ==========================================================================
+           [2. 핵심 감성분석 엔진 (토큰화 + 수식어/부정어 처리 + 하이라이트 생성)]
+           ========================================================================== */
+        function evaluateSentiment(text) {
+            const cleanText = String(text || '').trim();
+            if (!cleanText) {
+                return { label: '대기', type: 'neutral', score: 50, rawNet: 0, evidence: [], highlightedHtml: '' };
+            }
+
+            // 공백 및 구두점 기준 토큰 분리
+            const tokens = cleanText.split(/(\s+|[.,!?~]+)/);
+            let totalScore = 0;
+            let multiplier = 1;
+            let negateNext = false;
+            const evidence = [];
+
+            const posKeys = Object.keys(posDict).sort((a, b) => b.length - a.length);
+            const negKeys = Object.keys(negDict).sort((a, b) => b.length - a.length);
+
+            const highlightedParts = tokens.map(token => {
+                const trimmed = token.trim();
+                if (!trimmed) return escapeHtml(token);
+
+                // 구두점 만나면 수식어/부정어 상태 초기화
+                if (/^[.,!?~]+$/.test(trimmed)) {
+                    multiplier = 1;
+                    negateNext = false;
+                    return escapeHtml(token);
+                }
+
+                // 1) 강조 수식어 체크
+                if (INTENSIFIERS.some(word => trimmed === word || trimmed.startsWith(word))) {
+                    multiplier = 1.5;
+                    evidence.push({ text: `${trimmed} (강조 ×1.5)`, kind: 'mod' });
+                    return `<span class="tok-mod">${escapeHtml(token)}</span>`;
+                }
+
+                // 2) 부정 반전어 체크 (단, '전혀 재미없지 않고'처럼 뒤에 오는 부정어 처리 포함)
+                const isNegator = NEGATORS.some(n => trimmed === n);
+
+                // 3) 긍정 어근 매칭
+                const matchedPos = posKeys.find(k => trimmed.includes(k));
+                if (matchedPos) {
+                    // 어절 자체에 '없', '않', '못'이 붙은 경우(예: 재미없다, 좋지않다) 반전 처리
+                    const selfNegated = /(없|않|못)/.test(trimmed);
+                    const isFlipped = negateNext || selfNegated;
+                    let delta = posDict[matchedPos] * multiplier * (isFlipped ? -1 : 1);
+                    totalScore += delta;
+
+                    evidence.push({
+                        text: `${matchedPos} (${delta > 0 ? '+' : ''}${delta.toFixed(1)})`,
+                        kind: delta >= 0 ? 'pos' : 'neg'
+                    });
+
+                    multiplier = 1;
+                    negateNext = false;
+                    return `<span class="${delta >= 0 ? 'tok-pos' : 'tok-neg'}">${escapeHtml(token)}</span>`;
+                }
+
+                // 4) 부정 어근 매칭
+                const matchedNeg = negKeys.find(k => trimmed.includes(k));
+                if (matchedNeg) {
+                    const selfNegated = /(않|아닌)/.test(trimmed);
+                    const isFlipped = negateNext || selfNegated;
+                    let delta = -negDict[matchedNeg] * multiplier * (isFlipped ? -1 : 1);
+                    totalScore += delta;
+
+                    evidence.push({
+                        text: `${matchedNeg} (${delta > 0 ? '+' : ''}${delta.toFixed(1)})`,
+                        kind: delta >= 0 ? 'pos' : 'neg'
+                    });
+
+                    multiplier = 1;
+                    negateNext = false;
+                    return `<span class="${delta >= 0 ? 'tok-pos' : 'tok-neg'}">${escapeHtml(token)}</span>`;
+                }
+
+                if (isNegator) {
+                    negateNext = true;
+                    evidence.push({ text: `${trimmed} (극성반전)`, kind: 'mod' });
+                    return `<span class="tok-mod">${escapeHtml(token)}</span>`;
+                }
+
+                // 토큰에 '않고/않아' 같은 후치 부정어가 포함된 경우 이전 점수 일부 상쇄
+                if (/^(않고|않아|않았|아니라)/.test(trimmed) && evidence.length > 0) {
+                    const last = evidence[evidence.length - 1];
+                    if (last.kind === 'neg') {
+                        totalScore += 3;
+                        evidence.push({ text: `${trimmed} (앞선 부정 상쇄 +3.0)`, kind: 'mod' });
+                        return `<span class="tok-mod">${escapeHtml(token)}</span>`;
+                    }
+                }
+
+                return escapeHtml(token);
+            });
+
+            // 0 ~ 100점 스케일로 변환 (50점이 완전 중립)
+            const normalizedScore = Math.max(0, Math.min(100, Math.round(50 + totalScore * 8)));
+
+            let label = '중립 (Neutral)';
+            let type = 'neutral';
+            if (normalizedScore >= 60) {
+                label = '긍정 (Positive)';
+                type = 'positive';
+            } else if (normalizedScore <= 40) {
+                label = '부정 (Negative)';
+                type = 'negative';
+            }
+
+            return {
+                label,
+                type,
+                score: normalizedScore,
+                rawNet: totalScore,
+                evidence,
+                highlightedHtml: highlightedParts.join('')
+            };
+        }
+
+        /* ==========================================================================
+           [3. 단일 댓글 판독 UI 업데이트]
+           ========================================================================== */
+        function setSampleComment(text) {
+            document.getElementById('singleCommentInput').value = text;
+            analyzeSingleComment();
+        }
+
+        function analyzeSingleComment() {
+            const text = document.getElementById('singleCommentInput').value;
+            const res = evaluateSentiment(text);
+
+            const hero = document.getElementById('resultHero');
+            const emoji = document.getElementById('resultEmoji');
+            const label = document.getElementById('resultLabel');
+            const scoreText = document.getElementById('resultScoreText');
+            const pointer = document.getElementById('meterPointer');
+            const highlightBox = document.getElementById('highlightedSentence');
+            const evidenceBox = document.getElementById('evidenceList');
+
+            if (!text.trim()) {
+                hero.className = 'result-hero neutral';
+                emoji.textContent = '🤔';
+                label.textContent = '판독 대기 중';
+                scoreText.textContent = '댓글을 입력하고 판독 버튼을 눌러보세요.';
+                pointer.style.left = '50%';
+                highlightBox.innerHTML = '분석할 문장을 입력하면 핵심 감정 단어가 색칠되어 나타납니다.';
+                evidenceBox.innerHTML = '<span style="font-size:0.84rem; color:var(--text-muted);">아직 탐지된 감정 단어가 없습니다.</span>';
+                return;
+            }
+
+            hero.className = `result-hero ${res.type}`;
+            emoji.textContent = res.type === 'positive' ? '😊' : (res.type === 'negative' ? '😡' : '😐');
+            label.textContent = res.label;
+            scoreText.textContent = `감성 지수: ${res.score}점 / 100점 (원점수 합계: ${res.rawNet >= 0 ? '+' : ''}${res.rawNet.toFixed(1)})`;
+            pointer.style.left = `${res.score}%`;
+            highlightBox.innerHTML = res.highlightedHtml;
+
+            if (res.evidence.length === 0) {
+                evidenceBox.innerHTML = '<span style="font-size:0.84rem; color:var(--text-muted);">사전에 등록된 감정 단어가 발견되지 않아 중립(50점)으로 판정되었습니다.</span>';
+            } else {
+                evidenceBox.innerHTML = res.evidence.map(ev => {
+                    const cls = ev.kind === 'pos' ? 'tok-pos' : (ev.kind === 'neg' ? 'tok-neg' : 'tok-mod');
+                    return `<span class="evidence-badge ${cls}">${escapeHtml(ev.text)}</span>`;
+                }).join('');
+            }
+        }
+
+        function testTrapSentence(sentence) {
+            const singleTabBtn = document.querySelectorAll('.tab-btn')[0];
+            switchTab('single', singleTabBtn);
+            setSampleComment(sentence);
+            showToast("⚠️ 함정 문장을 판독기에 입력했습니다. AI의 판정 결과를 확인해 보세요!");
+        }
+
+        /* ==========================================================================
+           [4. 대량 댓글 일괄 분석 & CSV 입출력]
+           ========================================================================== */
+        function loadBatchSample() {
+            const samples = [
+                "오늘 급식 돈까스 진짜 바삭하고 너무 맛있었어요! 최고!",
+                "스토리가 너무 지루하고 전개가 뻔해서 실망했습니다.",
+                "배우들 연기는 훌륭했는데 결말이 조금 아쉽네요.",
+                "친구들이랑 같이 보는데 완전 꿀잼이라 시간 가는 줄 몰랐어요.",
+                "소리가 너무 작고 자막이 불편해서 보다가 껐습니다. 최악이에요.",
+                "그냥 무난하고 평범한 다큐멘터리였습니다.",
+                "선생님 설명이 친절하고 유익해서 이해가 쏙쏙 됩니다 감사합니다!"
+            ];
+            document.getElementById('batchCommentInput').value = samples.join('\n');
+            runBatchAnalysis();
+        }
+
+        function setupBatchFileUpload() {
+            document.getElementById('batchCsvInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const lines = evt.target.result
+                        .split(/\r?\n/)
+                        .map(l => l.replace(/^"|"$/g, '').trim())
+                        .filter(Boolean);
+                    document.getElementById('batchCommentInput').value = lines.join('\n');
+                    runBatchAnalysis();
+                    showToast(`📂 [${file.name}]에서 ${lines.length}줄의 댓글을 불러왔습니다.`);
+                };
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        function runBatchAnalysis() {
+            const rawText = document.getElementById('batchCommentInput').value;
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+            if (lines.length === 0) {
+                showToast("⚠️ 분석할 댓글을 한 줄 이상 입력해 주세요.");
+                return;
+            }
+
+            batchResults = lines.map((line, idx) => {
+                const res = evaluateSentiment(line);
+                return {
+                    no: idx + 1,
+                    comment: line,
+                    label: res.label,
+                    type: res.type,
+                    score: res.score,
+                    keywords: res.evidence.map(e => e.text).join(', ') || '-'
+                };
+            });
+
+            const total = batchResults.length;
+            const pos = batchResults.filter(r => r.type === 'positive').length;
+            const neg = batchResults.filter(r => r.type === 'negative').length;
+            const neu = batchResults.filter(r => r.type === 'neutral').length;
+
+            const posPct = ((pos / total) * 100).toFixed(1);
+            const negPct = ((neg / total) * 100).toFixed(1);
+            const neuPct = ((neu / total) * 100).toFixed(1);
+
+            document.getElementById('batchTotalCount').textContent = `${total}건`;
+            document.getElementById('batchPosCount').textContent = `${pos}건 (${posPct}%)`;
+            document.getElementById('batchNegCount').textContent = `${neg}건 (${negPct}%)`;
+            document.getElementById('batchNeuCount').textContent = `${neu}건 (${neuPct}%)`;
+
+            document.getElementById('barPosSegment').style.width = `${posPct}%`;
+            document.getElementById('barNeuSegment').style.width = `${neuPct}%`;
+            document.getElementById('barNegSegment').style.width = `${negPct}%`;
+
+            const tbody = document.getElementById('batchTableBody');
+            tbody.innerHTML = batchResults.map(r => {
+                const badgeStyle = r.type === 'positive'
+                    ? 'background:var(--pos-bg); color:#34d399;'
+                    : (r.type === 'negative' ? 'background:var(--neg-bg); color:#fb7185;' : 'background:var(--neu-bg); color:#fbbf24;');
+                return `
+                    <tr>
+                        <td style="color:var(--text-muted);">${r.no}</td>
+                        <td><span style="padding:0.22rem 0.6rem; border-radius:6px; font-weight:700; font-size:0.78rem; ${badgeStyle}">${r.label}</span></td>
+                        <td style="font-weight:700;">${r.score}점</td>
+                        <td>${escapeHtml(r.comment)}</td>
+                        <td style="color:var(--text-secondary); font-size:0.82rem;">${escapeHtml(r.keywords)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportBatchCSV() {
+            if (batchResults.length === 0) {
+                showToast("⚠️ 먼저 댓글 일괄 판독을 실행해 주세요.");
+                return;
+            }
+            const rows = ['"번호","판정결과","감성점수","댓글내용","탐지된근거단어"'];
+            batchResults.forEach(r => {
+                rows.push(`${r.no},"${r.label}",${r.score},"${r.comment.replace(/"/g, '""')}","${r.keywords.replace(/"/g, '""')}"`);
+            });
+            const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'comment_sentiment_results.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("💾 일괄 판독 결과가 CSV 파일로 저장되었습니다.");
+        }
+
+        /* ==========================================================================
+           [5. 감성 사전 커스터마이징 (훈련 체험)]
+           ========================================================================== */
+        function renderLexiconBanks() {
+            const posBank = document.getElementById('posWordBank');
+            const negBank = document.getElementById('negWordBank');
+
+            const posEntries = Object.entries(posDict);
+            const negEntries = Object.entries(negDict);
+
+            document.getElementById('posDictCount').textContent = posEntries.length;
+            document.getElementById('negDictCount').textContent = negEntries.length;
+
+            posBank.innerHTML = posEntries.map(([word, w]) => `
+                <span class="word-tag pos">
+                    ${escapeHtml(word)} (+${w})
+                    <button onclick="removeWord('pos', '${escapeHtml(word)}')" title="삭제">×</button>
+                </span>
+            `).join('');
+
+            negBank.innerHTML = negEntries.map(([word, w]) => `
+                <span class="word-tag neg">
+                    ${escapeHtml(word)} (-${w})
+                    <button onclick="removeWord('neg', '${escapeHtml(word)}')" title="삭제">×</button>
+                </span>
+            `).join('');
+        }
+
+        function addCustomWord() {
+            const word = document.getElementById('newWordInput').value.trim();
+            const polarity = document.getElementById('newWordPolarity').value;
+            const weight = Number(document.getElementById('newWordWeight').value);
+
+            if (!word) {
+                showToast("⚠️ 등록할 단어를 입력해 주세요.");
+                return;
+            }
+
+            if (polarity === 'pos') {
+                delete negDict[word];
+                posDict[word] = weight;
+            } else {
+                delete posDict[word];
+                negDict[word] = weight;
+            }
+
+            document.getElementById('newWordInput').value = '';
+            renderLexiconBanks();
+            analyzeSingleComment();
+            showToast(`✅ '${word}' 단어가 ${polarity === 'pos' ? '긍정' : '부정'} 사전에 등록되었습니다!`);
+        }
+
+        function removeWord(polarity, word) {
+            if (polarity === 'pos') delete posDict[word];
+            else delete negDict[word];
+            renderLexiconBanks();
+            analyzeSingleComment();
+        }
+
+        function resetLexicon() {
+            posDict = { ...DEFAULT_POS_DICT };
+            negDict = { ...DEFAULT_NEG_DICT };
+            renderLexiconBanks();
+            analyzeSingleComment();
+            showToast("🔄 감성 사전이 초기 기본값으로 복원되었습니다.");
+        }
+
+        /* ==========================================================================
+           [6. 공통 유틸리티]
+           ========================================================================== */
+        function switchTab(tabId, btnEl) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            btnEl.classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
